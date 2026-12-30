@@ -1,11 +1,13 @@
 # Discipline+
 
-Discipline+ is a private fitness, habit, scheduling, and progress-tracking app. Production keeps the existing Hostinger website and uses Cloudflare for the backend:
+Discipline+ is a private fitness, habit, scheduling, and progress-tracking app. Production runs entirely on Cloudflare:
 
-- Hostinger serves the React single-page app at `fitness.aparishhouse.com` from the `main` branch.
-- Cloudflare Workers provides the authenticated API at `discipline-plus.bfust27.workers.dev`.
+- The `discipline-plus` Worker serves the React single-page app from its static assets at `fitness.aparishhouse.com` (a Workers Custom Domain declared in `wrangler.jsonc`). Static asset requests do not count against Worker request limits.
+- The same Worker provides the authenticated API at `discipline-plus.bfust27.workers.dev`, which Cloudflare Access protects. The app calls the API there from `fitness.aparishhouse.com`.
 
-Production changes are verified by `.github/workflows/deploy.yml`. A push to `main` runs lint, tests, and a production build before applying D1 migrations and deploying both Workers. Configure the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to enable those deployment steps. Hostinger continues to publish the same verified commit from `main`.
+Production changes are verified by `.github/workflows/deploy.yml`. A push to `main` runs lint, tests, and a production build before applying D1 migrations and deploying both Workers. Configure the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to enable those deployment steps.
+
+Response headers for the static app live in `public/_headers`, and the Android app-link file in `public/.well-known/assetlinks.json`. `public/.htaccess` is left over from the former Hostinger site; `public/.assetsignore` keeps it out of the Worker's assets.
 - Cloudflare D1 stores profiles, exercises, plans, schedules, and progress logs.
 - Cloudflare Access protects the Worker API, and the Worker permits only the configured owner email.
 - The Worker calls OpenAI for spreadsheet-to-plan analysis.
@@ -44,7 +46,7 @@ npm run deploy:check
 
 ## Production setup
 
-The production Worker is configured in `wrangler.jsonc` for the `discipline-plus` D1 database. Hostinger remains authoritative for `aparishhouse.com` and continues to host the frontend.
+The production Worker is configured in `wrangler.jsonc` for the `discipline-plus` D1 database. The `aparishhouse.com` zone is on Cloudflare; deploying the Worker creates the `fitness.aparishhouse.com` Custom Domain and its DNS record.
 
 1. Authenticate Wrangler with `npx wrangler login`.
 2. Create the database with `npx wrangler d1 create discipline-plus` and record the generated database ID in `wrangler.jsonc`.
